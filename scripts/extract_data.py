@@ -493,8 +493,16 @@ def extract_ot(wb_ot):
     skipped = 0
     date_ok = 0
     date_fail = 0
+    seen_rows = set()   # dedup: baris yang identik di SEMUA kolom hanya dihitung sekali
+    dup_skipped = 0
 
     for row in all_rows[2:]:
+        row_key = tuple(str(v).strip() for v in row)
+        if row_key in seen_rows:
+            dup_skipped += 1
+            continue
+        seen_rows.add(row_key)
+
         def g(c): return str(row[c]).strip() if 0<=c<len(row) else ''
 
         nik      = g(ci['nik'])
@@ -562,6 +570,7 @@ def extract_ot(wb_ot):
             ot[nik]['dates'][ot_date]['hours'] += hours
             ot[nik]['dates'][ot_date]['idr']   += idr
 
+    print(f'  🧹 Duplikat (identik semua kolom) di-skip: {dup_skipped} baris')
     print(f'  ✅ OT: {len(ot)} drivers, {skipped} rows skipped')
     print(f'  OT Date parsed: {date_ok} ok, {date_fail} failed')
     return ot
